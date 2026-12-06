@@ -8,9 +8,23 @@
     const sum = await CC.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
   }
+  async function refreshReadable() {
+    const box = document.getElementById("readable-tanks-box");
+    if (!box) return;
+    try {
+      const data = await CC.get("/api/curds/readable-tanks");
+      const items = data.items || [];
+      box.classList.remove("muted");
+      box.innerHTML = items.length
+        ? '<div class="readable-tags">' + items.map((t) => '<span class="chip ok">' + CC.esc(t) + "</span>").join("") + "</div>"
+        : '<span class="chip warn">当前无可切奶罐：未齐合后批与已注销源罐均被门闩排除</span>';
+    } catch (e) { box.textContent = e.message || String(e); }
+  }
   function bind() {
     CC.wireChrome();
     document.getElementById("btn-refresh").onclick = () => refresh().catch((e) => CC.flash(e, true));
+    const btnReadable = document.getElementById("btn-readable-refresh");
+    if (btnReadable) btnReadable.onclick = () => refreshReadable().catch((e) => CC.flash(e, true));
     document.getElementById("action-form").onsubmit = async (e) => {
       e.preventDefault();
       try {
@@ -35,7 +49,7 @@
   function start() {
     bind();
     setTimeout(async () => {
-      try { await CC.boot(title); await refresh(); }
+      try { await CC.boot(title); await refresh(); await refreshReadable(); }
       catch (e) { CC.flash(e, true); }
     }, 50);
   }

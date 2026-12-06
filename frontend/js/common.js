@@ -23,6 +23,50 @@ window.CC = {
         location.href = "/login";
       };
     }
+    document.querySelectorAll("[data-lamp-refresh]").forEach((b) => {
+      if (!b.dataset.boundLamp) {
+        b.dataset.boundLamp = "1";
+        b.onclick = () => this.renderMergeLamp();
+      }
+    });
+  },
+  isWriter() { return this.role === "dispatcher"; },
+  esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  },
+  MERGE_CODE_TEXT: {
+    MERGE_SOURCE_EDGE_MISSING: "合罐源边缺失（已点出缺源代号；列表/详情/进度/灯同码）",
+    MERGE_RACE_LOST: "双会话抢同一源对争用落败（只许一路合罐）",
+    MERGE_PAIR_INVALID: "源对非法（须两个不同且存在的源罐）",
+    MERGE_SOURCE_NOT_MERGEABLE: "源罐不可并（已注销或已被合罐占用）",
+    MERGE_SOURCE_CANCELLED: "源罐已注销，凝乳须改读合后集合",
+    MERGE_ALREADY_PROMOTED: "乙案意图已原子升正，不得重复升正",
+    MERGE_READY: "主行与两源注销边齐套，可流转",
+    MERGE_NO_RECORD: "尚无合罐意图或正式合罐记录",
+    MERGE_NOT_FOUND: "合罐记录不存在"
+  },
+  mergeCodeText(code) { return this.MERGE_CODE_TEXT[code] || (code ? String(code) : ""); },
+  async renderMergeLamp(boxId) {
+    const box = document.getElementById(boxId || "merge-lamp-box");
+    if (!box) return;
+    try {
+      const lamp = await this.get("/api/gate/merge-lamp");
+      const cls = lamp.lamp === "green" ? "ok" : lamp.lamp === "red" ? "warn" : "";
+      const label = { green: "绿 · 齐套可转凝乳", red: "红 · 源边未齐阻断", idle: "灰 · 无合罐记录" }[lamp.lamp] || lamp.lamp;
+      box.dataset.lamp = lamp.lamp || "";
+      box.innerHTML =
+        '<div class="merge-lamp-row">' +
+        '<span class="lamp-dot ' + this.esc(lamp.lamp || "idle") + '" aria-hidden="true"></span>' +
+        '<span class="chip ' + cls + '">合罐门闩灯：' + this.esc(label) + "</span>" +
+        '<span class="code-tag ' + (lamp.lamp === "red" ? "code-bad" : lamp.lamp === "green" ? "code-ok" : "") + '">' +
+        this.esc(lamp.code || "") + "</span></div>" +
+        '<div class="muted merge-lamp-reason">' + this.esc(lamp.reason || "") + "</div>";
+    } catch (e) {
+      box.dataset.lamp = "error";
+      box.innerHTML = '<span class="chip warn">合罐灯读取失败</span> <span class="muted">' + this.esc(e.message || String(e)) + "</span>";
+    }
   },
   async boot(title) {
     this.wireChrome();
@@ -31,6 +75,8 @@ window.CC = {
     if (!me || !me.user) { location.href = "/login"; return; }
     const banner = document.getElementById("session-banner");
     if (banner) banner.textContent = me.user.username + " · " + me.user.role + (title ? " · " + title : "");
+    this.me = me.user;
+    this.role = me.user.role;
     if (me.user.role !== "dispatcher") {
       document.querySelectorAll("[data-write-only]").forEach((el) => {
         el.style.opacity = .5;
@@ -38,6 +84,7 @@ window.CC = {
       });
     }
     this.renderChainHint();
+    this.renderMergeLamp();
   },
   renderChainHint() {
     const box = document.getElementById("triage-hint");
@@ -70,7 +117,15 @@ window.CC = {
       body: JSON.stringify(body || {})
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+    if (!r.ok) {
+      const err = new Error(data.error || ("HTTP " + r.status));
+      err.status = r.status;
+      err.code = data.code || data.reason_code || "";
+      err.reasonCode = data.reason_code || data.code || "";
+      err.missingSources = Array.isArray(data.missing_sources) ? data.missing_sources : [];
+      err.mergeNo = data.merge_no || "";
+      throw err;
+    }
     return data;
   },
   async api(method, url, body) {

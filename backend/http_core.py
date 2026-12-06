@@ -128,6 +128,118 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
+    if method == "GET" and path == "/api/gate/merge-lamp":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.merge_lamp(req.query.get("ref") or "")) + (None, None, None)
+
+    # ---- 阿尔普合罐班：合罐落账 / 乙案账册升正 / 列表详情对账（三面同拒因码）----
+    from services import milks_svc as merge_svc
+
+    def _merge_rejected(e: Exception):
+        if isinstance(e, merge_svc.MergeRejected):
+            return json_bytes(
+                {
+                    "error": str(e),
+                    "code": e.code,
+                    "reason_code": e.reason_code,
+                    "merge_no": e.merge_no,
+                    "missing_sources": e.missing_sources,
+                },
+                e.http_status,
+            ) + (None, None, None)
+        return json_bytes({"error": str(e)}, 400) + (None, None, None)
+
+    if method == "POST" and path == "/api/milks/merge":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        body = body or {}
+        keys = body.get("source_tank_nos") or body.get("source_ids") or []
+        try:
+            out = merge_svc.merge_tanks(keys, u["username"], merge_no=body.get("merge_no"))
+        except Exception as e:
+            return _merge_rejected(e)
+        return json_bytes({"ok": True, "code": out["code"], "merge": out}) + (None, None, None)
+
+    if method == "POST" and path == "/api/milks/merge/intent":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        body = body or {}
+        keys = body.get("source_tank_nos") or body.get("source_ids") or []
+        try:
+            out = merge_svc.propose_merge_intent(keys, u["username"], merge_no=body.get("merge_no"))
+        except Exception as e:
+            return _merge_rejected(e)
+        return json_bytes({"ok": True, "merge": out}) + (None, None, None)
+
+    if method == "POST" and path == "/api/milks/merge/promote":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        try:
+            out = merge_svc.promote_merge(str((body or {}).get("merge_no") or ""), u["username"])
+        except Exception as e:
+            return _merge_rejected(e)
+        return json_bytes({"ok": True, "code": out["code"], "merge": out}) + (None, None, None)
+
+    if method == "GET" and path == "/api/milks/merges":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes({"items": merge_svc.list_merges()}) + (None, None, None)
+
+    if method == "GET" and path == "/api/milks/merge/reconcile":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes({"reconciliation": merge_svc.reconcile_merges()}) + (None, None, None)
+
+    if method == "GET" and path == "/api/milks/mergeable":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes({"items": merge_svc.list_mergeable_tanks()}) + (None, None, None)
+
+    if method == "GET" and path.startswith("/api/milks/merges/") and path.endswith("/progress"):
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        progress_no = path[len("/api/milks/merges/"): -len("/progress")].strip("/")
+        progress = merge_svc.merge_progress(progress_no)
+        if progress is None:
+            return json_bytes({"error": "合罐记录不存在", "code": "MERGE_NOT_FOUND",
+                               "merge_no": progress_no}, 404) + (None, None, None)
+        return json_bytes({"progress": progress}) + (None, None, None)
+
+    if method == "GET" and path.startswith("/api/milks/merges/"):
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        merge_no = path.rsplit("/", 1)[-1]
+        detail = merge_svc.get_merge(merge_no)
+        if detail is None:
+            return json_bytes({"error": "合罐记录不存在", "code": "MERGE_NOT_FOUND", "merge_no": merge_no}, 404) + (None, None, None)
+        return json_bytes({"merge": detail}) + (None, None, None)
+
+    if method == "GET" and path == "/api/curds/readable-tanks":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import curds_svc
+        return json_bytes({"items": curds_svc.readable_tank_nos()}) + (None, None, None)
 
     from services import API_MAP
     for slug, modname in API_MAP.items():

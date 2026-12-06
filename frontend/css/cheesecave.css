@@ -32,3 +32,49 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .main-pad{padding-bottom:72px}
 .brand{font-weight:700;color:var(--accent);margin-right:8px}
 
+/* ===== 阿尔普合罐班：门闩灯 / 合罐面板 / 复核附页 ===== */
+.merge-lamp-box{margin-top:4px}
+.merge-lamp-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lamp-dot{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid var(--line);flex:none}
+.lamp-dot.green{background:#4a7c4e;border-color:#4a7c4e;box-shadow:0 0 8px rgba(74,124,78,.6)}
+.lamp-dot.red{background:#b5453a;border-color:#b5453a;box-shadow:0 0 8px rgba(181,69,58,.6)}
+.lamp-dot.idle{background:#b9ac97}
+.lamp-dot.error{background:#d08a5a;border-color:#d08a5a}
+.merge-lamp-reason{margin-top:6px;font-size:13px}
+.code-tag{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.12)}
+.code-tag.code-bad{color:#b5453a;border-color:rgba(181,69,58,.6);background:rgba(90,42,42,.2)}
+.code-tag.code-ok{color:#4a7c4e;border-color:rgba(74,124,78,.6);background:rgba(47,74,48,.2)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid;white-space:nowrap}
+.badge-formal{color:#fff;background:#4a7c4e;border-color:#4a7c4e}
+.badge-incomplete{color:#b5453a;background:rgba(90,42,42,.16);border-color:#b5453a}
+.merge-pick{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.merge-pick label{min-width:210px;flex:1 1 210px}
+.merge-plus{font-size:22px;color:var(--accent);padding-bottom:9px;flex:none}
+.merge-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-mini{padding:5px 12px;font-size:12px;background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:8px;font-weight:600;cursor:pointer}
+.btn-mini:hover{background:rgba(138,106,69,.12)}
+.btn-mini:disabled{opacity:.45;cursor:not-allowed}
+.btn-warn{color:#b5453a;border-color:#b5453a}
+.btn-warn:hover{background:rgba(181,69,58,.12)}
+.merge-action-out{margin-top:10px;padding:9px 12px;border-radius:8px;font-size:13px;white-space:pre-wrap;line-height:1.5}
+.merge-action-out.out-ok{background:rgba(47,74,48,.16);border:1px solid rgba(74,124,78,.6);color:#3c613f}
+.merge-action-out.out-err{background:rgba(90,42,42,.18);border:1px solid rgba(181,69,58,.6);color:#8e3329}
+.merge-table tr.merge-row{cursor:pointer}
+.merge-table tr.row-incomplete{background:rgba(90,42,42,.08)}
+.merge-table tr.row-formal{background:rgba(47,74,48,.07)}
+.merge-table tr.merge-row:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.merge-table tr.merge-row:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.missing-src{color:#b5453a;font-size:12px;display:inline-block;margin-top:2px}
+.code-text{font-size:11px;margin-top:3px;max-width:260px}
+.edge-missing{color:#b5453a;font-weight:600}
+.merge-detail-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 16px;font-size:13px;margin:8px 0}
+.detail-grid b{color:var(--accent)}
+.readable-tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.readable-tags .chip{font-family:ui-monospace,Consolas,monospace}
+.kv-block{margin-top:10px}
+.kv-block h3{font-size:14px;margin:10px 0 6px;color:var(--accent)}
+@media (max-width:640px){
+  .merge-pick label{flex-basis:100%}
+  .merge-plus{display:none}
+}

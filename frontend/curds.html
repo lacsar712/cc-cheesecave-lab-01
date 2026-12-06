@@ -16,6 +16,19 @@
     </header>
     <div id="flash-bar" class="flash hidden"></div>
     <section class="card">
+      <div class="card-head">
+        <h2>合罐门闩（阿尔普合罐班 · 跨页同拒因码）</h2>
+        <button type="button" class="btn-mini" data-lamp-refresh>刷新灯</button>
+      </div>
+      <div id="merge-lamp-box" class="merge-lamp-box"><span class="muted">合罐灯加载中…</span></div>
+      <div class="card-head" style="margin-top:12px">
+        <h2 style="font-size:15px">凝乳可读奶罐集合（合罐读引用分叉）</h2>
+        <button type="button" id="btn-readable-refresh" class="btn-mini">刷新集合</button>
+      </div>
+      <div id="readable-tanks-box" class="muted">加载中…</div>
+      <p class="muted" style="margin-bottom:0;font-size:12px">切凝乳提交的 tank_no 若为已注销源罐或源边未齐的合后批，服务端 create_item 直接拦截：<code>MERGE_SOURCE_CANCELLED</code> / <code>MERGE_SOURCE_EDGE_MISSING</code>。乙案升正后此处改读合后集合。</p>
+    </section>
+    <section class="card">
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>

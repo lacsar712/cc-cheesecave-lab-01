@@ -8,6 +8,11 @@ from pathlib import Path
 DATA = Path(os.environ.get("CHEESECAVE_DATA") or "/data")
 DB_PATH = DATA / "cheesecave.sqlite3"
 
+
+def resolve_data_dir() -> Path:
+    """每次连接按当前环境变量解析数据目录（测试 monkeypatch.setenv 后即时生效）。"""
+    return Path(os.environ.get("CHEESECAVE_DATA") or str(DATA))
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS milk_tank(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -107,6 +112,64 @@ CREATE TABLE IF NOT EXISTS audit_log(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   table_name TEXT, row_id INTEGER, action TEXT, detail TEXT, actor TEXT, created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS milk_merge(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  merge_no TEXT NOT NULL UNIQUE,
+  mode TEXT NOT NULL DEFAULT 'alpha',
+  main_tank_no TEXT,
+  source_tank_nos TEXT NOT NULL,
+  liters REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL,
+  reason_code TEXT,
+  missing_sources TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT,
+  promoted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS milk_merge_edge(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  merge_id INTEGER NOT NULL,
+  merge_no TEXT NOT NULL,
+  source_tank_no TEXT NOT NULL,
+  edge_kind TEXT NOT NULL DEFAULT 'source_cancel',
+  status TEXT NOT NULL DEFAULT '已注销',
+  actor TEXT,
+  created_at TEXT,
+  UNIQUE(merge_no, source_tank_no)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_milk_merge_edge_source ON milk_merge_edge(source_tank_no);
+CREATE INDEX IF NOT EXISTS idx_milk_merge_edge_merge ON milk_merge_edge(merge_no);
+CREATE TABLE IF NOT EXISTS milk_merge_ledger(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ledger_no TEXT NOT NULL UNIQUE,
+  merge_no TEXT NOT NULL UNIQUE,
+  source_tank_nos TEXT NOT NULL,
+  liters REAL NOT NULL DEFAULT 0,
+  state TEXT NOT NULL,
+  reason_code TEXT,
+  missing_sources TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT,
+  promoted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS milk_merge_voucher(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  voucher_no TEXT NOT NULL UNIQUE,
+  ledger_no TEXT NOT NULL,
+  merge_no TEXT NOT NULL,
+  source_tank_nos TEXT NOT NULL,
+  edge_count INTEGER NOT NULL DEFAULT 0,
+  edge_complete INTEGER NOT NULL DEFAULT 0,
+  state TEXT NOT NULL,
+  reason_code TEXT,
+  missing_sources TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT,
+  promoted_at TEXT
+);
 """
 
 
@@ -115,9 +178,11 @@ def now_iso() -> str:
 
 
 def connect() -> sqlite3.Connection:
-    DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    data_dir = resolve_data_dir()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(data_dir / "cheesecave.sqlite3", timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=10000")
     return conn
 
 

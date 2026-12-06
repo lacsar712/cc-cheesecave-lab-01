@@ -5,6 +5,24 @@ from __future__ import annotations
 from typing import Any
 
 from db import audit, connect, now_iso
+from services import milks_svc
+
+
+def readable_tank_nos() -> list[str]:
+    """凝乳切割可读奶罐集合（合罐读引用分叉）：
+
+    - 已注销源罐排除（升正后源罐改读『已注销集合』）；
+    - 未齐合罐的合后批排除（缺源边/仅意图凭证时读不到合后批）；
+    - 齐套正式合罐的合后批纳入（升正后凝乳改读合后集合）。
+    """
+    blocked = milks_svc.blocked_merge_tank_nos()
+    with connect() as conn:
+        rows = conn.execute("SELECT tank_no, status FROM milk_tank").fetchall()
+    return [
+        r["tank_no"]
+        for r in rows
+        if str(r["status"] or "") != milks_svc.SOURCE_CANCELLED and r["tank_no"] not in blocked
+    ]
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
@@ -32,6 +50,8 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
         raise ValueError("cut_min不能为空")
     if data.get("status") in (None, ""):
         raise ValueError("status不能为空")
+    # 合罐读集合门闩：未齐合后批/已注销源罐不得进入凝乳切割（拒因码与合罐三面一致）。
+    milks_svc.assert_curd_tank_readable(data.get("tank_no"))
     data["cut_min"] = float(data["cut_min"])
     data["created_at"] = now_iso()
     data["updated_at"] = now_iso()

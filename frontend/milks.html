@@ -3,24 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>奶酪成熟窖 · 鲜奶收罐</title>
+  <title>奶酪成熟窖 · 鲜奶收罐（阿尔普合罐班）</title>
   <link rel="stylesheet" href="/static/css/cheesecave.css" />
 </head>
 <body>
   <div class="page-main main-pad">
 
     <header>
-      <h1>鲜奶收罐</h1>
-      <p class="muted">鲜奶收罐 → 凝乳切割 → 压榨成型 → 盐渍 → 上架入窖 → 翻转巡检 → 成熟终点 → 出窖封箱</p>
+      <h1>鲜奶收罐 · 阿尔普合罐班</h1>
+      <p class="muted">鲜奶收罐（两源合罐） → 凝乳切割 → 压榨成型 → 盐渍 → 上架入窖 → 翻转巡检 → 成熟终点 → 出窖封箱</p>
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head">
+        <h2>合罐门闩灯（列表 / 详情 / 进度 / 凝乳读集合同码）</h2>
+        <button type="button" class="btn-mini" data-lamp-refresh>刷新灯</button>
+      </div>
+      <div id="merge-lamp-box" class="merge-lamp-box"><span class="muted">合罐灯加载中…</span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>选定两源罐点合罐（主行 + 两源注销边同事务）</h2></div>
+      <p class="muted">下拉只放「可并」源罐（已注销 / 已有注销边的源罐禁用并标注拒因码）。甲案：单事务写合罐主行与两条源注销边，任一源边缺失整笔回滚、正式计数不涨；乙案：意图先沉切流账册并物化旁路凭证，正式表零改，再到列表「原子升正」。</p>
+      <form id="merge-form" class="merge-pick" data-write-only>
+        <label>源罐 A
+          <select id="merge-source-a" name="source_a">
+            <option value="">加载可并源罐…</option>
+          </select>
+        </label>
+        <span class="merge-plus" aria-hidden="true">＋</span>
+        <label>源罐 B
+          <select id="merge-source-b" name="source_b">
+            <option value="">加载可并源罐…</option>
+          </select>
+        </label>
+        <label>合罐号（可留空自动生成）
+          <input id="merge-no" name="merge_no" type="text" placeholder="MG-YYYYMMDDHHMMSS-xxxxxx" autocomplete="off" />
+        </label>
+        <div class="merge-actions">
+          <button type="submit" id="btn-merge-alpha">甲案 · 同事务合罐</button>
+          <button type="button" id="btn-merge-intent" class="btn-mini btn-warn">乙案 · 意图沉账册</button>
+          <button type="button" id="btn-merge-refresh-sources" class="btn-mini">刷新源罐</button>
+        </div>
+      </form>
+      <div id="merge-action-out" class="merge-action-out hidden" role="status"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>合罐列表（正式徽只给主行+两源边齐套笔；未齐笔不刷正式徽）</h2>
+        <button type="button" id="btn-merge-list-refresh" class="btn-mini">刷新列表</button>
+      </div>
+      <div id="merge-list-box"><p class="muted">加载中…</p></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>合罐详情 · 复核附页（跨表双写联查两源边）</h2>
+        <button type="button" id="btn-reconcile" class="btn-mini">源边凭证对账</button>
+      </div>
+      <div id="merge-detail-box"><p class="muted">点击上方列表任一行（或合罐号）查看：合罐主行、两条源注销边、切流账册、旁路凭证与合后奶罐状态；缺边时在此点出缺源代号与同面拒因码。</p></div>
+      <pre id="merge-reconcile-out" class="mono hidden"></pre>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>在仓奶罐数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
     <section class="card">
-      <h2>本工序写入</h2>
+      <h2>本工序写入（鲜奶收罐登记）</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>tank_no<input name="tank_no" type="text" required /></label>
         <label>farm<input name="farm" type="text" required /></label>
